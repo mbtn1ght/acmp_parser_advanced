@@ -1,0 +1,84 @@
+openapi: 3.0.3
+info:
+  title: ACMP Parser API
+  version: 1.0.0
+  description: >
+    Сервис парсит страницу https://acmp.ru/index.asp?main=status
+    и возвращает первую строку таблицы в формате JSON.
+
+servers:
+  - url: http://localhost:8080
+
+paths:
+  /v1/get_data:
+    get:
+      summary: Получить первую строку таблицы ACMP
+      description: >
+        Делает запрос к https://acmp.ru/index.asp?main=status,
+        парсит HTML-таблицу и возвращает первую строку в формате JSON.
+      operationId: getData
+      responses:
+        '200':
+          description: Успешный ответ с первой строкой таблицы
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcmpStatusRow'
+        '500':
+          description: Ошибка при парсинге страницы или сети
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    AcmpStatusRow:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Идентификатор посылки
+        date:
+          type: string
+          description: Дата и время посылки
+        author:
+          type: string
+          description: Имя автора решения
+        task:
+          type: string
+          description: Номер задачи
+        language:
+          type: string
+          description: Язык программирования
+        result:
+          type: string
+          description: Результат проверки
+        test:
+          type: string
+          description: Номер теста
+        time:
+          type: string
+          description: Время выполнения
+        memory:
+          type: string
+          description: Используемая память (в КБ)
+      required:
+        - id
+        - date
+        - author
+        - task
+        - language
+        - result
+        - test
+        - time
+        - memory
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Сообщение об ошибке
+      required:
+        - error
