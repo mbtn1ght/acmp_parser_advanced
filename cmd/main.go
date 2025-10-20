@@ -5,33 +5,19 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"mono/app"
+	"mono/dto"
 	"net"
 	"net/http"
 	"os"
-	"os/signal"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/PuerkitoBio/goquery"
-	"github.com/go-chi/chi/v5"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	"golang.org/x/net/html/charset"
 )
-
-// DTO для строки таблицы ACMP
-type AcmpStatusRow struct {
-	ID       string `json:"id"`
-	Date     string `json:"date"`
-	Author   string `json:"author"`
-	Task     string `json:"task"`
-	Language string `json:"language"`
-	Result   string `json:"result"`
-	Test     string `json:"test"`
-	Time     string `json:"time"`
-	Memory   string `json:"memory"`
-}
 
 // конфиг сервера
 type Config struct {
@@ -51,39 +37,12 @@ func main() {
 	// context
 	ctx := context.Background()
 
-	if err := Run(ctx, cfg); err != nil {
+	if err := app.Run(ctx, cfg); err != nil {
 		log.Fatal().Err(err).Msg("app.Run")
 	}
 }
 
 // --- app.Run ---
-func Run(ctx context.Context, cfg Config) error {
-	r := chi.NewRouter()
-
-	// middleware для логирования всех запросов
-	r.Use(loggingMiddleware)
-
-	// регистрируем ручку /v1/get_data
-	r.Get("/v1/get_data", handlerGetData)
-
-	// http server
-	httpServer := NewServer(r, cfg)
-
-	log.Info().Msgf("App started on port %s", cfg.Port)
-
-	// ожидание сигнала
-	sig := make(chan os.Signal, 1)
-	signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
-	<-sig
-
-	log.Info().Msg("App got signal to stop")
-
-	httpServer.Close()
-
-	log.Info().Msg("App stopped")
-
-	return nil
-}
 
 // --- middleware для логирования ---
 func loggingMiddleware(next http.Handler) http.Handler {
@@ -114,35 +73,35 @@ func handlerGetData(w http.ResponseWriter, r *http.Request) {
 }
 
 // --- fetchFirstRow: получает первую строку таблицы ---
-func fetchFirstRow() (AcmpStatusRow, error) {
+func fetchFirstRow() (dto.GetData, error) {
 	URL := "https://acmp.ru/index.asp?main=status"
 	r, err := http.Get(URL)
 	if err != nil {
-		return AcmpStatusRow{}, err
+		return dto.GetData{}, err
 	}
 	defer r.Body.Close()
 
 	if r.StatusCode != 200 {
-		return AcmpStatusRow{}, errors.New("failed to load page: " + r.Status)
+		return dto.GetData{}, errors.New("failed to load page: " + r.Status)
 	}
 
 	utf8Reader, err := charset.NewReader(r.Body, r.Header.Get("Content-Type"))
 	if err != nil {
-		return AcmpStatusRow{}, err
+		return dto.GetData{}, err
 	}
 
 	doc, err := goquery.NewDocumentFromReader(utf8Reader)
 	if err != nil {
-		return AcmpStatusRow{}, err
+		return dto.GetData{}, err
 	}
 
-	var row AcmpStatusRow
+	var row dto.GetData
 	found := false
 
 	doc.Find("table tr").EachWithBreak(func(i int, s *goquery.Selection) bool {
 		cells := s.Find("td")
 		if cells.Length() == 9 { // ожидаем 9 колонок
-			row = AcmpStatusRow{
+			row = dto.GetData{
 				ID:       clean(cells.Eq(0).Text()),
 				Date:     clean(cells.Eq(1).Text()),
 				Author:   clean(cells.Eq(2).Text()),
@@ -160,7 +119,7 @@ func fetchFirstRow() (AcmpStatusRow, error) {
 	})
 
 	if !found {
-		return AcmpStatusRow{}, errors.New("no valid table row found")
+		return dto.GetData{}, errors.New("no valid table row found")
 	}
 
 	return row, nil
