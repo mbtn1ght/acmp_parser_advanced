@@ -1,6 +1,5 @@
 package dto
 
-// DTO для строки таблицы ACMP
 type GetData struct {
 	ID       string `json:"id"`
 	Date     string `json:"date"`

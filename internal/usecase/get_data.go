@@ -4,12 +4,11 @@ import (
 	"errors"
 	"github.com/PuerkitoBio/goquery"
 	"golang.org/x/net/html/charset"
-	"mono/dto"
+	"mono/internal/dto"
 	"net/http"
 	"strings"
 )
 
-// --- u.GetData: получает первую строку таблицы ---
 func GetData() (dto.GetData, error) {
 	URL := "https://acmp.ru/index.asp?main=status"
 	r, err := http.Get(URL)
@@ -62,7 +61,6 @@ func GetData() (dto.GetData, error) {
 	return row, nil
 }
 
-// --- clean строки ---
 func clean(s string) string {
 	s = strings.ReplaceAll(s, "\u00a0", " ")
 	s = strings.TrimSpace(s)

@@ -3,12 +3,12 @@ package v1
 import (
 	"encoding/json"
 	"github.com/rs/zerolog/log"
-	"mono/usecase"
+	"mono/internal/usecase"
 	"net/http"
 )
 
-func handlerGetData(w http.ResponseWriter, r *http.Request) {
-	log.Info().Msg("GET /v1/get_data called")
+func HandlerGetData(w http.ResponseWriter, r *http.Request) {
+	log.Info().Msg("GET GetData called")
 
 	row, err := usecase.GetData()
 	if err != nil {
